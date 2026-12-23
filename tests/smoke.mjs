@@ -9,6 +9,7 @@ const config = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261223115634_acepath_learning_platform.sql', import.meta.url), 'utf8');
 const policyMigration = readFileSync(new URL('../supabase/migrations/20261223115741_acepath_admin_policy_optimization.sql', import.meta.url), 'utf8');
 const grantsMigration = readFileSync(new URL('../supabase/migrations/20261223115928_acepath_public_grants_hardening.sql', import.meta.url), 'utf8');
+const answerPrivacyMigration = readFileSync(new URL('../supabase/migrations/20261223120000_acepath_hide_correct_answer_index.sql', import.meta.url), 'utf8');
 assert.match(html, /ACE Path — Entrance Exam Preparation/i);
 assert.match(html, /supabase-js@2\.121\.0/);
 assert.match(html, /signUp\(/);
