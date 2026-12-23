@@ -49,4 +49,6 @@ try {
   const check = spawnSync(process.execPath, ['--check', temp], { encoding: 'utf8' });
   assert.equal(check.status, 0, check.stderr || check.stdout);
 } finally { try { unlinkSync(temp); } catch {} }
+await import('./runtime.mjs');
+
 console.log('ACE Path smoke tests passed.');
