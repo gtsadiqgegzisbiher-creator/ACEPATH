@@ -32,7 +32,7 @@ assert.match(migration, /learning-resources/i);
 for (const subject of ['mathematics','english','physics','chemistry','biology','information-technology','agriculture']) {
   assert.match(migration, new RegExp("\\('" + subject + "'"));
 }
-const inlineScripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(m => m[1]).filter(s => s.trim());
+const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
 assert.equal(inlineScripts.length, 1, 'expected one inline application script');
 const temp = join(tmpdir(), 'acepath-inline-' + process.pid + '.js');
 try {
