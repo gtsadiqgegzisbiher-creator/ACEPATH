@@ -57,3 +57,15 @@ This is a static website. Supabase must be configured in `config.js` for online 
 ## Deployment and launch checklist
 
 Deploy the repository root to Vercel or another static host, then set the final domain in Supabase Auth URL Configuration. Before a public launch, enable leaked-password protection, review Supabase Security Advisor, configure recovery and backups, test file access and rate limits, and publish privacy/contact information. The included learning notes and questions are starter demo material, not a complete official curriculum or a replacement for approved textbooks and examinations. Upload only learning materials you have permission to distribute.
+
+
+## Vercel deployment
+
+1. In Vercel, choose **Add New → Project** and import `gtsadiqgegzisbiher-creator/ACEPATH`.
+2. Framework preset: **Other**. Root directory: `./`. No build command is needed for this static HTML site; the output directory can be left as the project root (or `.`).
+3. Deploy. The Supabase browser URL and publishable key are already set in `config.js`.
+4. In Supabase Authentication → URL Configuration, add the Vercel production URL to the Site URL and Redirect URLs (for example, `https://YOUR-ACEPATH-DOMAIN.vercel.app/**`).
+5. For the requested instant email/password signup, open Authentication → Sign In / Providers → Email and turn **Confirm email** off. This dashboard setting is not changed by the SQL migration. Keep strong passwords and enable leaked-password protection when available.
+6. After deployment, test account creation, login, quiz submissions, progress reload and resource downloads on the Vercel URL.
+
+The Supabase project for this repository is `psfvhdhfgxapxwrcatxh` in `ap-south-1`. It is separate from Nova Commerce.
