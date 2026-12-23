@@ -133,13 +133,13 @@ assert.ok(guest.stored.has('acepath_state_guest'), 'guest progress must be saved
 // Google button must call Supabase OAuth with the Google provider and return to ACE Path.
 const google = makeBrowser();
 assert.doesNotThrow(() => vm.runInContext(scripts[0], google.sandbox));
-google.sandbox.supabaseClient = {
+vm.runInContext(`supabaseClient = {
   auth: {
-    async signInWithOAuth(options) { google.sandbox.oauthOptions = options; return { error: null }; }
+    async signInWithOAuth(options) { window.__oauthOptions = options; return { error: null }; }
   }
-};
+}`, google.sandbox);
 await vm.runInContext('signInGoogle()', google.sandbox);
-assert.equal(google.sandbox.oauthOptions.provider, 'google', 'Google button must use the Google OAuth provider');
-assert.equal(google.sandbox.oauthOptions.options.redirectTo, 'https://acepath-seven.vercel.app', 'Google OAuth must return to the live ACE Path site');
+assert.equal(google.sandbox.window.__oauthOptions.provider, 'google', 'Google button must use the Google OAuth provider');
+assert.equal(google.sandbox.window.__oauthOptions.options.redirectTo, 'https://acepath-seven.vercel.app', 'Google OAuth must return to the live ACE Path site');
 
 console.log('ACE Path runtime startup and navigation tests passed.');
