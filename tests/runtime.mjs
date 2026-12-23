@@ -12,6 +12,7 @@ function makeBrowser({ failExternalScripts = false } = {}) {
   const timers = [];
   const loadListeners = [];
   const insertedScripts = [];
+  const stored = new Map();
   const pageIds = ['subjects','subjectDetail','notes','noteDetail','resources','adminResources','practice','progress','profile'];
 
   function element(id = '') {
@@ -51,12 +52,13 @@ function makeBrowser({ failExternalScripts = false } = {}) {
   };
   const window = {
     ACEPATH_CONFIG: {},
+    location: { origin: 'https://acepath-seven.vercel.app' },
     addEventListener(name, callback) { if (name === 'load') loadListeners.push(callback); },
     scrollTo() {}
   };
   const sandbox = {
     document, window,
-    localStorage: { getItem() { return null; }, setItem() {} },
+    localStorage: { getItem(key) { return stored.has(key) ? stored.get(key) : null; }, setItem(key, value) { stored.set(key, value); } },
     setTimeout(callback) { timers.push(callback); return timers.length; },
     clearTimeout() {},
     console: { log() {}, warn() {}, error() {} },
@@ -65,7 +67,7 @@ function makeBrowser({ failExternalScripts = false } = {}) {
     URL, Date, Math
   };
   vm.createContext(sandbox);
-  return { sandbox, document, timers, loadListeners, insertedScripts };
+  return { sandbox, document, timers, loadListeners, insertedScripts, stored };
 }
 
 function flushTimers(timers) {
@@ -114,6 +116,30 @@ flushTimers(offline.timers);
 await new Promise((resolve) => setImmediate(resolve));
 assert.equal(offline.insertedScripts.length, 2, 'the SDK loader must try both CDNs');
 assert.equal(offline.document.getElementById('authGate').classList.contains('hidden'), false, 'the welcome/auth screen must still appear when the SDK CDNs fail');
-assert.match(offline.document.getElementById('authConfigNotice').textContent, /Could not load the secure account library/i, 'the learner should see a useful offline message');
+assert.match(offline.document.getElementById('authConfigNotice').textContent, /Google sign-in is temporarily unavailable/i, 'the learner should see a useful offline message');
+
+
+// Guest mode must work without Supabase or email verification and save locally.
+const guest = makeBrowser();
+assert.doesNotThrow(() => vm.runInContext(scripts[0], guest.sandbox));
+guest.sandbox.updateProfileCard = () => {};
+guest.sandbox.updateHomeStats = () => {};
+vm.runInContext('startGuestMode()', guest.sandbox);
+assert.equal(guest.document.getElementById('appShell').classList.contains('hidden'), false, 'guest mode must enter the learning app');
+assert.equal(guest.document.getElementById('authGate').classList.contains('hidden'), true, 'guest mode must close the welcome screen');
+assert.equal(vm.runInContext('currentUser === null && state.name === "Guest Learner" && state.role === "student"', guest.sandbox), true, 'guest must have a local learner profile');
+assert.ok(guest.stored.has('acepath_state_guest'), 'guest progress must be saved in local storage');
+
+// Google button must call Supabase OAuth with the Google provider and return to ACE Path.
+const google = makeBrowser();
+assert.doesNotThrow(() => vm.runInContext(scripts[0], google.sandbox));
+google.sandbox.supabaseClient = {
+  auth: {
+    async signInWithOAuth(options) { google.sandbox.oauthOptions = options; return { error: null }; }
+  }
+};
+await vm.runInContext('signInGoogle()', google.sandbox);
+assert.equal(google.sandbox.oauthOptions.provider, 'google', 'Google button must use the Google OAuth provider');
+assert.equal(google.sandbox.oauthOptions.options.redirectTo, 'https://acepath-seven.vercel.app', 'Google OAuth must return to the live ACE Path site');
 
 console.log('ACE Path runtime startup and navigation tests passed.');
