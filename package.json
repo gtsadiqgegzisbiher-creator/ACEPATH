@@ -1,0 +1,7 @@
+{
+  "name": "ace-path-entrance-prep",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ACE Path Grade 9-12 entrance examination learning platform",
+  "scripts": { "test": "node tests/smoke.mjs" }
+}
