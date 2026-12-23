@@ -1,6 +1,6 @@
 # ACE Path — Entrance Exam Preparation
 
-ACE Path is a responsive learning platform for Ethiopian Grades 9–12. It includes the animated introduction, learner onboarding (name → gender → grade), seven core subjects, revision notes, multiple-choice practice, progress tracking and an online account system.
+ACE Path is a responsive learning platform for Ethiopian Grades 9–12. It includes the animated introduction, Google sign-in, local guest access, seven core subjects, revision notes, multiple-choice practice and progress tracking.
 
 ## Repository contents
 
@@ -17,8 +17,9 @@ Use a **dedicated Supabase project for ACE Path**. Do not reuse Nova Commerce's 
 1. Create a project in the Supabase organization you choose.
 2. Apply the SQL migration in `supabase/migrations/` using the Supabase SQL Editor.
 3. In Authentication → URL Configuration, set your deployed ACE Path site URL and allowed redirect URLs.
-4. Configure Authentication → Providers → Email. If you want instant signup without email verification, turn off **Confirm email**. Otherwise, learners will need to confirm their email before logging in.
-5. Copy the Project URL and the public publishable key from Project Settings → API Keys into `config.js`:
+4. Configure Authentication → Sign In / Providers → Google. Create a Google OAuth Web client in Google Cloud, add `https://acepath-seven.vercel.app` as an Authorized JavaScript origin, and add the Supabase callback URL shown on the Supabase Google-provider screen as an Authorized redirect URI. Copy the Google Client ID and Client Secret into the Supabase Google provider settings and enable the provider. Do not put the Google Client Secret in this repository or share it in chat.
+5. In Authentication → URL Configuration, set the Site URL to `https://acepath-seven.vercel.app` and add `https://acepath-seven.vercel.app/**` to Redirect URLs.
+6. Copy the Project URL and the public publishable key from Project Settings → API Keys into `config.js`:
 
    ```js
    window.ACEPATH_CONFIG = {
@@ -28,7 +29,7 @@ Use a **dedicated Supabase project for ACE Path**. Do not reuse Nova Commerce's 
    ```
 
    A legacy anon key also works. Never put a service_role or sb_secret key in a browser file or public repository.
-6. Register your own learner account. Then promote it to admin in SQL Editor:
+7. Sign in with your Google account once. Then promote that account to admin in SQL Editor:
 
    ```sql
    update public.user_profiles set role = 'admin'
@@ -38,7 +39,8 @@ Use a **dedicated Supabase project for ACE Path**. Do not reuse Nova Commerce's 
 
 ## Security and features
 
-- Supabase Auth manages passwords and user sessions; local four-digit PIN accounts have been removed.
+- Google OAuth is the online sign-in method. ACE Path does not ask learners to create or verify a separate email/password account.
+- Continue as Guest works without Google or email verification. Guest progress is saved only in that browser/device; it is not synced and can be lost if browser data is cleared.
 - RLS protects learner profiles, quiz attempts and progress by user ID.
 - Published subjects, topics, questions and resource metadata are readable by learners.
 - Answer keys stay in the non-exposed `private` schema; the authenticated `submit_question_answer` RPC grades answers on the server and stores attempts.
@@ -52,7 +54,7 @@ npm test
 npx serve .
 ```
 
-This is a static website. Supabase must be configured in `config.js` for online registration, login, quiz grading, resources and cloud progress.
+This is a static website. Supabase and the Google provider must be configured for Google sign-in, quiz grading, resources and cloud progress. Guest learning works without an online account and saves locally.
 
 ## Deployment and launch checklist
 
@@ -64,8 +66,9 @@ Deploy the repository root to Vercel or another static host, then set the final 
 1. In Vercel, choose **Add New → Project** and import `gtsadiqgegzisbiher-creator/ACEPATH`.
 2. Framework preset: **Other**. Root directory: `./`. No build command is needed for this static HTML site; the output directory can be left as the project root (or `.`).
 3. Deploy. The Supabase browser URL and publishable key are already set in `config.js`.
-4. In Supabase Authentication → URL Configuration, add the Vercel production URL to the Site URL and Redirect URLs (for example, `https://YOUR-ACEPATH-DOMAIN.vercel.app/**`).
-5. For the requested instant email/password signup, open Authentication → Sign In / Providers → Email and turn **Confirm email** off. This dashboard setting is not changed by the SQL migration. Keep strong passwords and enable leaked-password protection when available.
-6. After deployment, test account creation, login, quiz submissions, progress reload and resource downloads on the Vercel URL.
+4. In Supabase Authentication → Sign In / Providers → Google, enable Google using your Google OAuth Web Client ID and Client Secret. Add the Supabase callback URL displayed in that provider screen to Google's Authorized redirect URIs.
+5. In Supabase Authentication → URL Configuration, set the Site URL to `https://acepath-seven.vercel.app` and add `https://acepath-seven.vercel.app/**` to Redirect URLs.
+6. Email confirmation is no longer part of the learner sign-in flow. Google verifies the learner through their Google account; guest mode requires no account.
+7. After deployment and Google provider setup, test Google sign-in, guest entry, quiz submissions, progress reload and resource downloads on the Vercel URL.
 
 The Supabase project for this repository is `psfvhdhfgxapxwrcatxh` in `ap-south-1`. It is separate from Nova Commerce.
