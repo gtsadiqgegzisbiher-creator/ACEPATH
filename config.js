@@ -1,6 +1,6 @@
-// ACE Path public Supabase settings.
-// Paste only the Project URL and publishable key here. Never expose service_role or sb_secret keys.
+// Public ACE Path Supabase client settings.
+// This publishable key is intended for browser use; database permissions are enforced by RLS.
 window.ACEPATH_CONFIG = {
-  url: "",
-  publishableKey: ""
+  url: "https://psfvhdhfgxapxwrcatxh.supabase.co",
+  publishableKey: "sb_publishable_SFPaKcuEETn-PUm2t5OgLA_ORWfwgF1"
 };
