@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+  .map((match) => match[1]).filter((script) => script.trim());
+assert.equal(scripts.length, 1, 'expected one inline ACE Path application script');
+
+function makeBrowser() {
+  const elements = new Map();
+  const timers = [];
+  const loadListeners = [];
+  const pageIds = ['subjects','subjectDetail','notes','noteDetail','resources','adminResources','practice','progress','profile'];
+
+  function element(id = '') {
+    const classes = new Set();
+    return {
+      id, textContent: '', innerHTML: '', value: '', className: '', style: {}, dataset: {},
+      children: [], disabled: false,
+      classList: {
+        add: (...names) => names.forEach((name) => classes.add(name)),
+        remove: (...names) => names.forEach((name) => classes.delete(name)),
+        contains: (name) => classes.has(name),
+        toggle: (name, force) => {
+          const shouldAdd = force === undefined ? !classes.has(name) : Boolean(force);
+          if (shouldAdd) classes.add(name); else classes.delete(name);
+          return shouldAdd;
+        }
+      },
+      appendChild(child) { this.children.push(child); return child; },
+      replaceChildren(...children) { this.children = children; },
+      remove() { this.removed = true; },
+      addEventListener() {}, reset() {}, setAttribute() {}, focus() {}
+    };
+  }
+
+  const document = {
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, element(id));
+      return elements.get(id);
+    },
+    createElement(tag) { return element(tag); },
+    querySelectorAll(selector) {
+      if (selector === '.page') return pageIds.map((id) => this.getElementById(id));
+      return [];
+    },
+    querySelector() { return null; }
+  };
+  const window = {
+    ACEPATH_CONFIG: {},
+    addEventListener(name, callback) { if (name === 'load') loadListeners.push(callback); },
+    scrollTo() {}
+  };
+  const sandbox = {
+    document, window,
+    localStorage: { getItem() { return null; }, setItem() {} },
+    setTimeout(callback) { timers.push(callback); return timers.length; },
+    clearTimeout() {},
+    console: { log() {}, warn() {}, error() {} },
+    confirm() { return true; },
+    crypto: { randomUUID: () => 'test-id' },
+    URL, Date, Math
+  };
+  vm.createContext(sandbox);
+  return { sandbox, document, timers, loadListeners };
+}
+
+function flushTimers(timers) {
+  let count = 0;
+  while (timers.length) {
+    assert.ok(count++ < 30, 'timer queue did not settle');
+    timers.shift()();
+  }
+}
+
+for (const mode of ['skip', 'automatic']) {
+  const browser = makeBrowser();
+  assert.doesNotThrow(() => vm.runInContext(scripts[0], browser.sandbox), `inline application must execute (${mode})`);
+  assert.equal(vm.runInContext('typeof finishIntro', browser.sandbox), 'function', 'intro handler must register');
+
+  if (mode === 'skip') {
+    vm.runInContext('finishIntro()', browser.sandbox);
+  } else {
+    assert.equal(browser.loadListeners.length, 1, 'intro load handler must register');
+    browser.loadListeners[0]();
+    assert.equal(browser.document.getElementById('introParticles').children.length, 22, 'intro particles must render');
+    flushTimers(browser.timers);
+  }
+  flushTimers(browser.timers);
+  assert.equal(browser.document.getElementById('authGate').classList.contains('hidden'), false, 'auth gate must appear after intro');
+  assert.equal(browser.document.getElementById('authWelcome').classList.contains('hidden'), false, 'welcome screen must appear after intro');
+  assert.equal(browser.document.getElementById('appShell').classList.contains('hidden'), true, 'app shell remains hidden before authentication');
+
+  vm.runInContext("go('subjectDetail')", browser.sandbox);
+  assert.equal(browser.document.getElementById('subjectDetail').classList.contains('active'), true, 'subject detail page must become visible');
+  vm.runInContext("go('noteDetail')", browser.sandbox);
+  assert.equal(browser.document.getElementById('noteDetail').classList.contains('active'), true, 'note detail page must become visible');
+  vm.runInContext("go('subjects')", browser.sandbox);
+  assert.equal(browser.document.getElementById('subjects').classList.contains('active'), true, 'subject list page must become visible');
+}
+console.log('ACE Path runtime startup and navigation tests passed.');
