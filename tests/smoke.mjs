@@ -8,6 +8,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261223115634_acepath_learning_platform.sql', import.meta.url), 'utf8');
 const policyMigration = readFileSync(new URL('../supabase/migrations/20261223115741_acepath_admin_policy_optimization.sql', import.meta.url), 'utf8');
+const grantsMigration = readFileSync(new URL('../supabase/migrations/20261223115928_acepath_public_grants_hardening.sql', import.meta.url), 'utf8');
 assert.match(html, /ACE Path — Entrance Exam Preparation/i);
 assert.match(html, /supabase-js@2\.121\.0/);
 assert.match(html, /signUp\(/);
@@ -33,6 +34,9 @@ assert.match(migration, /learning-resources/i);
 assert.match(policyMigration, /Admins insert subjects/i);
 assert.match(policyMigration, /Admins update learning resources/i);
 assert.doesNotMatch(policyMigration, /for all to authenticated/i);
+assert.match(grantsMigration, /revoke all privileges on all tables in schema public from anon, authenticated/i);
+assert.match(grantsMigration, /grant update \(full_name, gender, grade\) on public\.user_profiles/i);
+assert.match(grantsMigration, /revoke all privileges on public\.question_attempts from anon, authenticated/i);
 for (const subject of ['mathematics','english','physics','chemistry','biology','information-technology','agriculture']) {
   assert.match(migration, new RegExp("\\('" + subject + "'"));
 }
