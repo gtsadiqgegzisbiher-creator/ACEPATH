@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
-const migration = readFileSync(new URL('../supabase/migrations/20261223000100_acepath_learning_platform.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261223115634_acepath_learning_platform.sql', import.meta.url), 'utf8');
+const policyMigration = readFileSync(new URL('../supabase/migrations/20261223115741_acepath_admin_policy_optimization.sql', import.meta.url), 'utf8');
 assert.match(html, /ACE Path — Entrance Exam Preparation/i);
 assert.match(html, /supabase-js@2\.121\.0/);
 assert.match(html, /signUp\(/);
@@ -29,6 +30,9 @@ assert.match(migration, /private\.question_answer_keys/i);
 assert.match(migration, /revoke all on function public\.submit_question_answer\(uuid, integer\) from public, anon/i);
 assert.match(migration, /grant execute on function public\.submit_question_answer\(uuid, integer\) to authenticated/i);
 assert.match(migration, /learning-resources/i);
+assert.match(policyMigration, /Admins insert subjects/i);
+assert.match(policyMigration, /Admins update learning resources/i);
+assert.doesNotMatch(policyMigration, /for all to authenticated/i);
 for (const subject of ['mathematics','english','physics','chemistry','biology','information-technology','agriculture']) {
   assert.match(migration, new RegExp("\\('" + subject + "'"));
 }
