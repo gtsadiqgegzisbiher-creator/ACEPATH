@@ -7,10 +7,11 @@ const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((match) => match[1]).filter((script) => script.trim());
 assert.equal(scripts.length, 1, 'expected one inline ACE Path application script');
 
-function makeBrowser() {
+function makeBrowser({ failExternalScripts = false } = {}) {
   const elements = new Map();
   const timers = [];
   const loadListeners = [];
+  const insertedScripts = [];
   const pageIds = ['subjects','subjectDetail','notes','noteDetail','resources','adminResources','practice','progress','profile'];
 
   function element(id = '') {
@@ -41,6 +42,7 @@ function makeBrowser() {
       return elements.get(id);
     },
     createElement(tag) { return element(tag); },
+    head: { appendChild(script) { insertedScripts.push(script); if (failExternalScripts) script.onerror?.(); return script; } },
     querySelectorAll(selector) {
       if (selector === '.page') return pageIds.map((id) => this.getElementById(id));
       return [];
@@ -63,7 +65,7 @@ function makeBrowser() {
     URL, Date, Math
   };
   vm.createContext(sandbox);
-  return { sandbox, document, timers, loadListeners };
+  return { sandbox, document, timers, loadListeners, insertedScripts };
 }
 
 function flushTimers(timers) {
@@ -99,4 +101,19 @@ for (const mode of ['skip', 'automatic']) {
   vm.runInContext("go('subjects')", browser.sandbox);
   assert.equal(browser.document.getElementById('subjects').classList.contains('active'), true, 'subject list page must become visible');
 }
+
+// A blocked CDN must not prevent the application script or intro from running.
+const offline = makeBrowser({ failExternalScripts: true });
+offline.sandbox.window.ACEPATH_CONFIG = {
+  url: 'https://example.supabase.co',
+  publishableKey: 'sb_publishable_demo'
+};
+assert.doesNotThrow(() => vm.runInContext(scripts[0], offline.sandbox));
+vm.runInContext('finishIntro()', offline.sandbox);
+flushTimers(offline.timers);
+await new Promise((resolve) => setImmediate(resolve));
+assert.equal(offline.insertedScripts.length, 2, 'the SDK loader must try both CDNs');
+assert.equal(offline.document.getElementById('authGate').classList.contains('hidden'), false, 'the welcome/auth screen must still appear when the SDK CDNs fail');
+assert.match(offline.document.getElementById('authConfigNotice').textContent, /Could not load the secure account library/i, 'the learner should see a useful offline message');
+
 console.log('ACE Path runtime startup and navigation tests passed.');
